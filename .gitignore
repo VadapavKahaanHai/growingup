@@ -1,0 +1,16 @@
+.env
+/grow
+__pycache__
+*.pyc
+.cache/
+nlp/models/
+*.pkl
+.DS_Store
+.venv/
+dist/
+*.egg-info
+.streamlit/secrets.toml
+
+agents.md 
+codex.md
+prompt.md 
