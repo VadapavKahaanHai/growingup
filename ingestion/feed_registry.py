@@ -27,7 +27,17 @@ class RawArticle(TypedDict, total=False):
     feed_url: str
     published_at: datetime
     excerpt: str
+    full_text: str | None
     tags: list[str]
+
+
+class ValidationErrorRecord(TypedDict):
+    """Validation failure fields ready for raw.validation_errors."""
+
+    post_url: str | None
+    field_name: str
+    expected: str
+    actual: str
 
 
 FEEDS: list[FeedEntry] = [

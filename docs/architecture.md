@@ -3,8 +3,9 @@
 ## System Overview
 
 Growing Up Narratives is a layered data pipeline that collects public RSS article
-metadata and excerpts, stores them in PostgreSQL, enriches them with local NLP
-models, and exposes the resulting analytics in a read-only Streamlit dashboard.
+metadata, fetches public article body text for private local analysis, stores the
+results in PostgreSQL, enriches them with local NLP models, and exposes derived
+analytics in a read-only Streamlit dashboard.
 The system is designed to be reproducible, append-only at the raw layer, and easy
 to extend with additional sources or NLP modules.
 
@@ -19,8 +20,9 @@ to extend with additional sources or NLP modules.
          v
 +------------------+      +------------------+
 | RSS feeds        | ---> | Ingestion Layer  |
-| public sources   |      | feedparser       |
-+------------------+      +--------+---------+
+| public sources   |      | feedparser +     |
++------------------+      | article scraping |
+                          +--------+---------+
                                    |
                                    v
                           +------------------+
@@ -54,21 +56,29 @@ to extend with additional sources or NLP modules.
 
 The ingestion layer reads a curated registry of Substack RSS feeds, checks
 robots.txt, fetches feed XML with a descriptive user agent, extracts article
-metadata, cleans excerpts, computes a stable URL hash, and writes valid records
-to `raw.articles`.
+metadata, fetches the public article page when allowed, removes media and page
+chrome, cleans text, computes a stable URL hash, and writes valid records to
+`raw.articles`. Records rejected by validation are written to
+`raw.validation_errors` with the source URL, failed field, expected value, and
+observed value.
 
 ### Storage
 
-PostgreSQL stores raw article rows, validation errors, enrichment fields, and
-dashboard-facing analytics views. The `raw` schema is the source of truth.
-Rows are inserted with conflict handling and enriched in place by the NLP runner.
+PostgreSQL stores raw article rows, private full body text for local NLP,
+validation errors, enrichment fields, and dashboard-facing analytics views. The
+dashboard query layer does not expose `full_text`. Rows are inserted with
+conflict handling and enriched in place by the NLP runner. Table constraints
+enforce key quality invariants such as unique article URLs, allowed sentiment
+labels, and growing-up index scores between 1 and 10.
 
 ### NLP
 
-The NLP layer is stateless and contains no database imports. It tokenizes text
-with spaCy, scores sentiment with VADER, extracts keywords with TF-IDF or RAKE,
-classifies rule-based themes, detects life-stage signals, infers LDA topics, and
-computes the growing-up index.
+The NLP layer is stateless and contains no database imports. It prefers
+`full_text` for analysis and falls back to excerpts when article-body extraction
+is unavailable. It tokenizes text with spaCy, scores sentiment with VADER,
+extracts keywords with TF-IDF or RAKE, classifies rule-based early-adulthood
+themes, detects life-stage signals, infers LDA topics, and computes the
+growing-up index.
 
 ### Analytics
 

@@ -84,6 +84,97 @@ def get_theme_counts(date_from: date | None, date_to: date | None) -> pd.DataFra
 
 
 @st.cache_data(ttl=3600)
+def get_meaning_dimensions(
+    date_from: date | None,
+    date_to: date | None,
+) -> pd.DataFrame:
+    """Return theme-level signals for interpreting growing up."""
+    query = text(
+        """
+        SELECT
+            theme,
+            COUNT(*)::INTEGER AS article_count,
+            AVG(growing_up_index_score) AS avg_index,
+            AVG(sentiment_score) AS avg_sentiment
+        FROM raw.articles
+        CROSS JOIN LATERAL UNNEST(themes) AS theme
+        WHERE enriched_at IS NOT NULL
+          AND (:date_from IS NULL OR published_at::date >= :date_from)
+          AND (:date_to IS NULL OR published_at::date <= :date_to)
+        GROUP BY theme
+        ORDER BY article_count DESC, avg_index DESC NULLS LAST
+        """
+    ).bindparams(
+        bindparam("date_from", type_=Date()),
+        bindparam("date_to", type_=Date()),
+    )
+    return _read_dataframe(query, _date_params(date_from, date_to))
+
+
+@st.cache_data(ttl=3600)
+def get_keyword_frequencies(
+    date_from: date | None,
+    date_to: date | None,
+    limit: int = 120,
+) -> pd.DataFrame:
+    """Return aggregate keyword frequencies for the meaning word cloud."""
+    query = text(
+        """
+        SELECT
+            keyword,
+            COUNT(*)::INTEGER AS count
+        FROM raw.articles
+        CROSS JOIN LATERAL UNNEST(top_keywords) AS keyword
+        WHERE enriched_at IS NOT NULL
+          AND keyword IS NOT NULL
+          AND LENGTH(TRIM(keyword)) > 1
+          AND (:date_from IS NULL OR published_at::date >= :date_from)
+          AND (:date_to IS NULL OR published_at::date <= :date_to)
+        GROUP BY keyword
+        ORDER BY count DESC, keyword
+        LIMIT :limit
+        """
+    ).bindparams(
+        bindparam("date_from", type_=Date()),
+        bindparam("date_to", type_=Date()),
+        bindparam("limit", type_=Integer()),
+    )
+    return _read_dataframe(
+        query,
+        {
+            **_date_params(date_from, date_to),
+            "limit": limit,
+        },
+    )
+
+
+@st.cache_data(ttl=3600)
+def get_life_stage_counts(
+    date_from: date | None,
+    date_to: date | None,
+) -> pd.DataFrame:
+    """Return life-stage signal distribution."""
+    query = text(
+        """
+        SELECT
+            COALESCE(life_stage_signal, 'unspecified') AS life_stage_signal,
+            COUNT(*)::INTEGER AS count,
+            AVG(growing_up_index_score) AS avg_index
+        FROM raw.articles
+        WHERE enriched_at IS NOT NULL
+          AND (:date_from IS NULL OR published_at::date >= :date_from)
+          AND (:date_to IS NULL OR published_at::date <= :date_to)
+        GROUP BY COALESCE(life_stage_signal, 'unspecified')
+        ORDER BY count DESC
+        """
+    ).bindparams(
+        bindparam("date_from", type_=Date()),
+        bindparam("date_to", type_=Date()),
+    )
+    return _read_dataframe(query, _date_params(date_from, date_to))
+
+
+@st.cache_data(ttl=3600)
 def get_sentiment_monthly(date_from: date | None, date_to: date | None) -> pd.DataFrame:
     """Return monthly sentiment counts."""
     query = text(

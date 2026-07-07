@@ -11,6 +11,7 @@ x-airflow-common: &airflow-common
     - ./nlp:/opt/airflow/nlp
     - ./pipeline:/opt/airflow/pipeline
     - ./requirements.txt:/opt/airflow/requirements.txt
+    - ./airflow_simple_auth_passwords.json:/opt/airflow/simple_auth_manager_passwords.json
 
 services:
   postgres-db:
@@ -20,6 +21,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./sql:/docker-entrypoint-initdb.d
@@ -89,6 +92,8 @@ services:
     build:
       context: .
     env_file: .env
+    environment:
+      PYTHONPATH: /app
     depends_on:
       postgres-db:
         condition: service_healthy

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
 import logging
 import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -24,12 +24,10 @@ from nlp.theme_classifier import classify_themes, detect_life_stage
 from nlp.topic_model import infer_topic, load_topic_model
 from pipeline.logging_config import configure_logging
 
-ENRICHMENT_VERSION = "1.0"
+ENRICHMENT_VERSION = "2.0"
 DEFAULT_BATCH_SIZE = 500
 UPDATE_BATCH_SIZE = 50
-TOPIC_LABELS_PATH = (
-    Path(__file__).resolve().parents[1] / "nlp" / "topic_labels.json"
-)
+TOPIC_LABELS_PATH = Path(__file__).resolve().parents[1] / "nlp" / "topic_labels.json"
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +38,7 @@ class ArticleRow(TypedDict):
     id: int
     title: str
     excerpt: str
+    full_text: str
 
 
 class EnrichmentRow(TypedDict):
@@ -78,7 +77,7 @@ class EnrichmentResources:
 
 SELECT_UNENRICHED_SQL = text(
     """
-    SELECT id, title, excerpt
+    SELECT id, title, excerpt, full_text
     FROM raw.articles
     WHERE enriched_at IS NULL
     ORDER BY published_at NULLS LAST, id
@@ -157,6 +156,7 @@ def fetch_unenriched_articles(conn: Connection, batch_size: int) -> list[Article
             id=int(row.id),
             title=row.title or "",
             excerpt=row.excerpt or "",
+            full_text=row.full_text or "",
         )
         for row in result
     ]
@@ -211,8 +211,9 @@ def _load_enrichment_resources() -> EnrichmentResources:
 
 
 def _article_text(article: ArticleRow) -> str:
-    """Combine article title and excerpt for NLP analysis."""
-    return f"{article['title']} {article['excerpt']}".strip()
+    """Combine article title and best available article text for NLP analysis."""
+    body_text = article["full_text"] or article["excerpt"]
+    return f"{article['title']} {body_text}".strip()
 
 
 def _select_keywords(text: str, tfidf_keywords: list[str]) -> list[str]:
@@ -235,9 +236,7 @@ def _infer_topic_result(
         }
 
     vectorizer, lda = resources.topic_model
-    return TopicResult(
-        infer_topic(text, vectorizer, lda, resources.topic_labels)
-    )
+    return TopicResult(infer_topic(text, vectorizer, lda, resources.topic_labels))
 
 
 def _build_enrichment_row(

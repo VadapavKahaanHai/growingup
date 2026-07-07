@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 import logging
+from datetime import datetime, timedelta
 
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG
@@ -51,10 +51,13 @@ def validate_enrichment_callable(**context: object) -> dict[str, int]:
 
     from ingestion.db import get_connection
 
-    nlp_summary = context["ti"].xcom_pull(
-        task_ids="run_preprocessing",
-        key="nlp_summary",
-    ) or {}
+    nlp_summary = (
+        context["ti"].xcom_pull(
+            task_ids="run_preprocessing",
+            key="nlp_summary",
+        )
+        or {}
+    )
     updated_count = int(nlp_summary.get("updated", 0))
 
     with get_connection() as conn:
@@ -87,15 +90,21 @@ def validate_enrichment_callable(**context: object) -> dict[str, int]:
 def log_nlp_summary_callable(**context: object) -> None:
     """Log final NLP enrichment summary."""
     ti = context["ti"]
-    unenriched_count = ti.xcom_pull(
-        task_ids="check_unenriched_count",
-        key="unenriched_count",
-    ) or 0
+    unenriched_count = (
+        ti.xcom_pull(
+            task_ids="check_unenriched_count",
+            key="unenriched_count",
+        )
+        or 0
+    )
     nlp_summary = ti.xcom_pull(task_ids="run_preprocessing", key="nlp_summary") or {}
-    validation_summary = ti.xcom_pull(
-        task_ids="validate_enrichment",
-        key="validation_summary",
-    ) or {}
+    validation_summary = (
+        ti.xcom_pull(
+            task_ids="validate_enrichment",
+            key="validation_summary",
+        )
+        or {}
+    )
 
     logger.info(
         "NLP summary: initial_unenriched=%s enriched=%s errors=%s "

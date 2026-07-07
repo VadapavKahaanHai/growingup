@@ -48,13 +48,13 @@ def test_preprocess_returns_strings_without_stopwords() -> None:
     assert "the" not in tokens
 
 
-def test_classify_themes_with_career_keywords_returns_career() -> None:
+def test_classify_themes_with_career_keywords_returns_career_anxiety() -> None:
     themes = classify_themes(["job", "work", "office"])
-    assert "career" in themes
+    assert "first jobs and career anxiety" in themes
 
 
-def test_classify_themes_with_no_keywords_returns_empty_list() -> None:
-    assert classify_themes(["cloud", "table", "window"]) == []
+def test_classify_themes_with_no_keywords_returns_default_theme() -> None:
+    assert classify_themes(["cloud", "table", "window"]) == ["self-discovery"]
 
 
 def test_compute_index_max_possible_signals_returns_10() -> None:

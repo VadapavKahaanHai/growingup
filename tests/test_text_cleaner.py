@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from ingestion.text_cleaner import (
-    clean_article,
+    clean_article_with_error,
     compute_url_hash,
     normalise_text,
     parse_date,
@@ -107,8 +107,9 @@ def _valid_raw_article() -> dict[str, object]:
 
 
 def test_clean_article_valid_article_passes() -> None:
-    cleaned = clean_article(_valid_raw_article())
+    cleaned, validation_error = clean_article_with_error(_valid_raw_article())
     assert cleaned is not None
+    assert validation_error is None
     assert cleaned["url_hash"]
     assert cleaned["excerpt"].startswith("This is a long enough")
 
@@ -116,10 +117,62 @@ def test_clean_article_valid_article_passes() -> None:
 def test_clean_article_short_excerpt_returns_none() -> None:
     raw = _valid_raw_article()
     raw["excerpt"] = "Too short."
-    assert clean_article(raw) is None
+    cleaned, _validation_error = clean_article_with_error(raw)
+    assert cleaned is None
+
+
+def test_clean_article_with_error_reports_short_excerpt() -> None:
+    raw = _valid_raw_article()
+    raw["excerpt"] = "Too short."
+
+    cleaned, validation_error = clean_article_with_error(raw)
+
+    assert cleaned is None
+    assert validation_error is not None
+    assert validation_error["post_url"] == "https://example.com/post"
+    assert validation_error["field_name"] == "excerpt"
+    assert "usable full_text" in validation_error["expected"]
+
+
+def test_clean_article_uses_full_text_when_excerpt_is_short() -> None:
+    raw = _valid_raw_article()
+    raw["excerpt"] = "Too short."
+    raw["full_text"] = "This full article body is useful for NLP analysis. " * 20
+
+    cleaned, validation_error = clean_article_with_error(raw)
+
+    assert cleaned is not None
+    assert validation_error is None
+    assert cleaned["excerpt"].startswith("This full article body")
+    assert cleaned["full_text"].startswith("This full article body")
+
+
+def test_clean_article_keeps_full_text_when_excerpt_is_valid() -> None:
+    raw = _valid_raw_article()
+    raw["full_text"] = "This full article body is useful for NLP analysis. " * 20
+
+    cleaned, validation_error = clean_article_with_error(raw)
+
+    assert cleaned is not None
+    assert validation_error is None
+    assert cleaned["excerpt"].startswith("This is a long enough")
+    assert cleaned["full_text"].startswith("This full article body")
 
 
 def test_clean_article_future_date_returns_none() -> None:
     raw = _valid_raw_article()
-    raw["published_at"] = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
-    assert clean_article(raw) is None
+    raw["published_at"] = (datetime.now(UTC) + timedelta(days=2)).isoformat()
+    cleaned, _validation_error = clean_article_with_error(raw)
+    assert cleaned is None
+
+
+def test_clean_article_with_error_reports_future_date() -> None:
+    raw = _valid_raw_article()
+    raw["published_at"] = (datetime.now(UTC) + timedelta(days=2)).isoformat()
+
+    cleaned, validation_error = clean_article_with_error(raw)
+
+    assert cleaned is None
+    assert validation_error is not None
+    assert validation_error["field_name"] == "published_at"
+    assert validation_error["expected"] == "datetime not in the future"

@@ -71,6 +71,83 @@ def theme_bar_chart(df: pd.DataFrame) -> go.Figure:
     return _add_subtitle(figure, "Shows how often each theme appears in the corpus.")
 
 
+def meaning_dimension_chart(df: pd.DataFrame) -> go.Figure:
+    """Build a theme chart focused on what growing up means in the corpus."""
+    if df.empty:
+        return _empty_figure(
+            "Meaning Dimensions",
+            "No enriched theme data is available.",
+        )
+
+    chart_df = df.sort_values("article_count", ascending=True).tail(12)
+    figure = px.bar(
+        chart_df,
+        x="article_count",
+        y="theme",
+        orientation="h",
+        color="avg_sentiment",
+        color_continuous_scale="RdYlGn",
+        title="Meaning Dimensions",
+        labels={
+            "article_count": "Articles",
+            "theme": "Dimension",
+            "avg_sentiment": "Avg sentiment",
+        },
+        hover_data={"avg_index": ":.1f", "avg_sentiment": ":.2f"},
+    )
+    return _add_subtitle(
+        figure,
+        "Shows the strongest recurring dimensions in articles about growing up.",
+    )
+
+
+def life_stage_bar_chart(df: pd.DataFrame) -> go.Figure:
+    """Build a bar chart of life-stage signals."""
+    if df.empty:
+        return _empty_figure(
+            "Life-stage Signals",
+            "No life-stage signal data is available.",
+        )
+
+    chart_df = df.sort_values("count", ascending=False)
+    figure = px.bar(
+        chart_df,
+        x="life_stage_signal",
+        y="count",
+        color="avg_index",
+        title="Life-stage Signals",
+        labels={
+            "life_stage_signal": "Life stage",
+            "count": "Articles",
+            "avg_index": "Avg index",
+        },
+    )
+    return _add_subtitle(
+        figure,
+        "Shows which stages of life are most often connected to growing up.",
+    )
+
+
+def keyword_frequency_chart(df: pd.DataFrame) -> go.Figure:
+    """Build a keyword frequency bar chart as a word cloud fallback."""
+    if df.empty:
+        return _empty_figure("Keyword Signals", "No keyword data is available.")
+
+    chart_df = df.head(20).sort_values("count", ascending=True)
+    figure = px.bar(
+        chart_df,
+        x="count",
+        y="keyword",
+        orientation="h",
+        title="Keyword Signals",
+        labels={"count": "Mentions", "keyword": "Keyword"},
+    )
+    return _add_subtitle(
+        figure,
+        "Shows the most frequent extracted words and phrases in enriched articles.",
+    )
+
+
 def sentiment_area_chart(df: pd.DataFrame) -> go.Figure:
     """Build a stacked area chart of monthly sentiment counts."""
     if df.empty:

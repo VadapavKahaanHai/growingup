@@ -8,21 +8,21 @@ from typing import Any
 import streamlit as st
 
 THEME_OPTIONS = [
-    "career",
-    "parents",
-    "loneliness",
-    "money",
-    "love",
-    "identity",
-    "responsibility",
-    "loss",
-    "independence",
-    "ambition",
-    "friendship",
-    "anxiety",
-    "nostalgia",
-    "freedom",
-    "failure",
+    "coming-of-age",
+    "adulting",
+    "growing up in your 20s",
+    "facing life challenges",
+    "identity formation",
+    "emotional maturity",
+    "financial independence as a young adult",
+    "navigating relationships and heartbreak",
+    "mental health in early adulthood",
+    "finding purpose and direction",
+    "first jobs and career anxiety",
+    "leaving home and homesickness",
+    "self-discovery",
+    "building habits and discipline",
+    "lessons learned from failure",
 ]
 
 SENTIMENT_OPTIONS = ["positive", "negative", "neutral", "mixed"]

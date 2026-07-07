@@ -1,4 +1,3 @@
--- Stores source article metadata and excerpts exactly as ingested, then receives NLP enrichment fields.
 CREATE TABLE IF NOT EXISTS raw.articles (
     id                      BIGSERIAL PRIMARY KEY,
     url_hash                CHAR(16) UNIQUE NOT NULL,
@@ -9,9 +8,9 @@ CREATE TABLE IF NOT EXISTS raw.articles (
     feed_url                TEXT,
     published_at            TIMESTAMPTZ,
     excerpt                 TEXT,
+    full_text               TEXT,
     tags                    TEXT[],
 
-    -- NLP enrichment fields (null until enriched)
     sentiment_label         TEXT,
     sentiment_score         NUMERIC(4,3),
     top_keywords            TEXT[],
@@ -22,16 +21,25 @@ CREATE TABLE IF NOT EXISTS raw.articles (
     life_stage_signal       TEXT,
     growing_up_index_score  SMALLINT,
 
-    -- enrichment metadata
     enriched_at             TIMESTAMPTZ,
     enrichment_version      TEXT,
 
-    -- housekeeping
     created_at              TIMESTAMPTZ DEFAULT NOW(),
-    updated_at              TIMESTAMPTZ DEFAULT NOW()
+    updated_at              TIMESTAMPTZ DEFAULT NOW(),
+
+    CONSTRAINT articles_post_url_unique UNIQUE (post_url),
+    CONSTRAINT articles_sentiment_label_check
+        CHECK (
+            sentiment_label IS NULL
+            OR sentiment_label IN ('positive', 'negative', 'neutral', 'mixed')
+        ),
+    CONSTRAINT articles_growing_up_index_score_check
+        CHECK (
+            growing_up_index_score IS NULL
+            OR growing_up_index_score BETWEEN 1 AND 10
+        )
 );
 
--- Records validation failures with enough context to diagnose rejected article fields.
 CREATE TABLE IF NOT EXISTS raw.validation_errors (
     id              BIGSERIAL PRIMARY KEY,
     post_url        TEXT,

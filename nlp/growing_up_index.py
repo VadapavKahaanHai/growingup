@@ -47,7 +47,12 @@ def compute_index(
     if life_stage != "unspecified":
         score += 1
 
-    if {"nostalgia", "loss"} & set(themes):
+    if {
+        "coming-of-age",
+        "growing up in your 20s",
+        "identity formation",
+        "self-discovery",
+    } & set(themes):
         score += 1
 
     if GROWING_UP_KEYWORDS & token_set or GROWING_UP_KEYWORDS & keyword_set:

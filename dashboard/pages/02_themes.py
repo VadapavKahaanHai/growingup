@@ -92,7 +92,9 @@ else:
     rows = []
     for theme in selected_themes:
         theme_articles = articles[
-            articles["themes"].apply(lambda values: theme in (values or []))
+            articles["themes"].apply(
+                lambda values, selected_theme=theme: selected_theme in (values or [])
+            )
         ]
         top_articles = theme_articles.sort_values(
             "growing_up_index_score",
